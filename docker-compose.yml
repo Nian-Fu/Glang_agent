@@ -1,0 +1,137 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: ecommerce_mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: ecommerce_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    build: .
+    container_name: user_service
+    command: ./user-service
+    ports:
+      - "8001:8001"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: 123456
+      DB_NAME: ecommerce_db
+      USER_SERVICE_PORT: 8001
+      JWT_SECRET: your-secret-key-change-in-production
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  product-service:
+    build: .
+    container_name: product_service
+    command: ./product-service
+    ports:
+      - "8002:8002"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: 123456
+      DB_NAME: ecommerce_db
+      PRODUCT_SERVICE_PORT: 8002
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  cart-service:
+    build: .
+    container_name: cart_service
+    command: ./cart-service
+    ports:
+      - "8003:8003"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: 123456
+      DB_NAME: ecommerce_db
+      CART_SERVICE_PORT: 8003
+      JWT_SECRET: your-secret-key-change-in-production
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  order-service:
+    build: .
+    container_name: order_service
+    command: ./order-service
+    ports:
+      - "8004:8004"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: 123456
+      DB_NAME: ecommerce_db
+      ORDER_SERVICE_PORT: 8004
+      JWT_SECRET: your-secret-key-change-in-production
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  payment-service:
+    build: .
+    container_name: payment_service
+    command: ./payment-service
+    ports:
+      - "8005:8005"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: 123456
+      DB_NAME: ecommerce_db
+      PAYMENT_SERVICE_PORT: 8005
+      JWT_SECRET: your-secret-key-change-in-production
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  api-gateway:
+    build: .
+    container_name: api_gateway
+    command: ./api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      USER_SERVICE_HOST: user-service
+      PRODUCT_SERVICE_HOST: product-service
+      CART_SERVICE_HOST: cart-service
+      ORDER_SERVICE_HOST: order-service
+      PAYMENT_SERVICE_HOST: payment-service
+      USER_SERVICE_PORT: 8001
+      PRODUCT_SERVICE_PORT: 8002
+      CART_SERVICE_PORT: 8003
+      ORDER_SERVICE_PORT: 8004
+      PAYMENT_SERVICE_PORT: 8005
+      API_GATEWAY_PORT: 8080
+    depends_on:
+      - user-service
+      - product-service
+      - cart-service
+      - order-service
+      - payment-service
+
+volumes:
+  mysql_data:
+
